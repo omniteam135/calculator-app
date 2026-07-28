@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Calc · dark/light + keyboard</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      transition: background-color 0.25s ease, color 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #f0f2f5;
+      padding: 1rem;
+      margin: 0;
+    }
+
+    /* light theme (default) */
+    :root {
+      --bg-body: #f0f2f5;
+      --bg-calc: #ffffff;
+      --bg-display: #f8fafc;
+      --text-primary: #0b1a2b;
+      --text-secondary: #2c3e50;
+      --text-display: #0b1a2b;
+      --shadow-calc: 0 20px 40px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.04);
+      --shadow-btn: 0 4px 8px rgba(0, 0, 0, 0.02);
+      --border-btn: #e2e8f0;
+      --bg-btn: #ffffff;
+      --bg-btn-hover: #f1f5f9;
+      --bg-btn-operator: #f1f5f9;
+      --bg-btn-operator-hover: #e2e8f0;
+      --bg-btn-equals: #1a5cff;
+      --bg-btn-equals-hover: #0a4ae0;
+      --text-btn-equals: #ffffff;
+      --bg-btn-clear: #fee2e2;
+      --bg-btn-clear-hover: #fecaca;
+      --text-btn-clear: #b91c1c;
+      --toggle-bg: #e2e8f0;
+      --toggle-dot: #ffffff;
+      --toggle-active: #1a5cff;
+    }
+
+    /* dark theme */
+    body.dark {
+      --bg-body: #0f172a;
+      --bg-calc: #1e293b;
+      --bg-display: #0f172a;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-display: #f8fafc;
+      --shadow-calc: 0 20px 40px rgba(0, 0, 0, 0.6), 0 8px 24px rgba(0, 0, 0, 0.3);
+      --shadow-btn: 0 4px 8px rgba(0, 0, 0, 0.2);
+      --border-btn: #334155;
+      --bg-btn: #1e293b;
+      --bg-btn-hover: #334155;
+      --bg-btn-operator: #2d3b52;
+      --bg-btn-operator-hover: #415470;
+      --bg-btn-equals: #3b82f6;
+      --bg-btn-equals-hover: #2563eb;
+      --text-btn-equals: #ffffff;
+      --bg-btn-clear: #4c1d1d;
+      --bg-btn-clear-hover: #7f2d2d;
+      --text-btn-clear: #fca5a5;
+      --toggle-bg: #334155;
+      --toggle-dot: #e2e8f0;
+      --toggle-active: #3b82f6;
+    }
+
+    .calculator {
+      width: 100%;
+      max-width: 380px;
+      background: var(--bg-calc);
+      border-radius: 2.5rem;
+      padding: 1.5rem 1.5rem 2rem;
+      box-shadow: var(--shadow-calc);
+      backdrop-filter: blur(2px);
+    }
+
+    /* header: theme toggle + title */
+    .calc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .calc-header h1 {
+      font-size: 1.1rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      color: var(--text-secondary);
+      background: var(--bg-display);
+      padding: 0.2rem 1rem 0.2rem 1.2rem;
+      border-radius: 40px;
+      opacity: 0.7;
+      backdrop-filter: blur(4px);
+    }
+
+    /* toggle switch */
+    .theme-toggle {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toggle-label {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 26px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .toggle-label input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--toggle-bg);
+      border-radius: 34px;
+      transition: 0.25s;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background: var(--toggle-dot);
+      border-radius: 50%;
+      transition: 0.25s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+
+    .toggle-label input:checked + .toggle-slider {
+      background: var(--toggle-active);
+    }
+
+    .toggle-label input:checked + .toggle-slider::before {
+      transform: translateX(22px);
+    }
+
+    .theme-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+      color: var(--text-secondary);
+      opacity: 0.6;
+    }
+
+    /* display */
+    .display {
+      background: var(--bg-display);
+      border-radius: 2rem;
+      padding: 0.75rem 1.5rem;
+      margin-bottom: 1.5rem;
+      min-height: 6rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: flex-end;
+      word-break: break-all;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.02);
+    }
+
+    .display .expression {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      opacity: 0.6;
+      min-height: 1.6rem;
+      line-height: 1.4;
+      width: 100%;
+      text-align: right;
+      font-weight: 350;
+      letter-spacing: 0.3px;
+    }
+
+    .display .result {
+      font-size: 2.8rem;
+      font-weight: 500;
+      color: var(--text-display);
+      line-height: 1.2;
+      width: 100%;
+      text-align: right;
+      transition: font-size 0.1s;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.5px;
+    }
+
+    .display .result.shrink {
+      font-size: 2.2rem;
+    }
+
+    /* button grid */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.8rem;
+    }
+
+    button {
+      background: var(--bg-btn);
+      border: 1px solid var(--border-btn);
+      border-radius: 1.8rem;
+      padding: 0.9rem 0;
+      font-size: 1.4rem;
+      font-weight: 450;
+      color: var(--text-primary);
+      box-shadow: var(--shadow-btn);
+      cursor: pointer;
+      transition: all 0.12s;
+      touch-action: manipulation;
+      outline: none;
+      min-height: 4.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.3px;
+    }
+
+    button:active {
+      transform: scale(0.94);
+      background: var(--bg-btn-hover);
+    }
+
+    button.operator {
+      background: var(--bg-btn-operator);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    button.operator:active {
+      background: var(--bg-btn-operator-hover);
+    }
+
+    button.equals {
+      background: var(--bg-btn-equals);
+      color: var(--text-btn-equals);
+      border-color: var(--bg-btn-equals);
+      font-weight: 500;
+      box-shadow: 0 4px 12px rgba(26, 92, 255, 0.2);
+    }
+
+    button.equals:active {
+      background: var(--bg-btn-equals-hover);
+      transform: scale(0.94);
+      border-color: var(--bg-btn-equals-hover);
+    }
+
+    button.clear {
+      background: var(--bg-btn-clear);
+      color: var(--text-btn-clear);
+      border-color: transparent;
+    }
+
+    button.clear:active {
+      background: var(--bg-btn-clear-hover);
+    }
+
+    button.span-two {
+      grid-column: span 2;
+    }
+
+    /* responsive fine-tune */
+    @media (max-width: 440px) {
+      .calculator {
+        padding: 1.2rem 1rem 1.6rem;
+        border-radius: 2rem;
+      }
+      .buttons {
+        gap: 0.6rem;
+      }
+      button {
+        font-size: 1.2rem;
+        min-height: 3.8rem;
+        border-radius: 1.6rem;
+        padding: 0.6rem 0;
+      }
+      .display .result {
+        font-size: 2.4rem;
+      }
+      .display .result.shrink {
+        font-size: 1.8rem;
+      }
+      .display {
+        min-height: 5rem;
+        padding: 0.5rem 1.2rem;
+      }
+      .calc-header h1 {
+        font-size: 0.9rem;
+        padding: 0.1rem 0.8rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .buttons {
+        gap: 0.4rem;
+      }
+      button {
+        font-size: 1rem;
+        min-height: 3.2rem;
+        border-radius: 1.4rem;
+      }
+      .display .result {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="calculator" role="application" aria-label="calculator">
+  <div class="calc-header">
+    <h1>⌨️ calc</h1>
+    <div class="theme-toggle">
+      <span class="theme-icon" aria-hidden="true">🌓</span>
+      <label class="toggle-label" aria-label="Toggle dark/light mode">
+        <input type="checkbox" id="themeSwitch" aria-checked="false">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="display" aria-live="polite" aria-atomic="true">
+    <div class="expression" id="expressionDisplay"></div>
+    <div class="result" id="resultDisplay">0</div>
+  </div>
+
+  <div class="buttons">
+    <button class="clear" data-value="clear">AC</button>
+    <button class="operator" data-value="%">%</button>
+    <button class="operator" data-value="⌫">⌫</button>
+    <button class="operator" data-value="÷">÷</button>
+
+    <button data-value="7">7</button>
+    <button data-value="8">8</button>
+    <button data-value="9">9</button>
+    <button class="operator" data-value="×">×</button>
+
+    <button data-value="4">4</button>
+    <button data-value="5">5</button>
+    <button data-value="6">6</button>
+    <button class="operator" data-value="−">−</button>
+
+    <button data-value="1">1</button>
+    <button data-value="2">2</button>
+    <button data-value="3">3</button>
+    <button class="operator" data-value="+">+</button>
+
+    <button data-value="0" class="span-two">0</button>
+    <button data-value=".">.</button>
+    <button class="equals" data-value="=">=</button>
+  </div>
+</div>
+
+<script>
+  (function() {
+    "use strict";
+
+    // DOM elements
+    const resultDisplay = document.getElementById('resultDisplay');
+    const expressionDisplay = document.getElementById('expressionDisplay');
+    const themeSwitch = document.getElementById('themeSwitch');
+    const buttons = document.querySelectorAll('.buttons button');
+    const body = document.body;
+
+    // state
+    let currentInput = '0';
+    let previousInput = '';
+    let operator = null;
+    let shouldResetDisplay = false;
+    let expressionText = '';
+
+    // ---------- helpers ----------
+    function updateDisplay() {
+      let displayValue = currentInput;
+      if (displayValue.length > 14) {
+        resultDisplay.classList.add('shrink');
+      } else {
+        resultDisplay.classList.remove('shrink');
+      }
+      resultDisplay.textContent = displayValue;
+      expressionDisplay.textContent = expressionText;
+    }
+
+    function resetCalculator() {
+      currentInput = '0';
+      previousInput = '';
+      operator = null;
+      shouldResetDisplay = false;
+      expressionText = '';
+      updateDisplay();
+    }
+
+    function handleNumber(value) {
+      if (shouldResetDisplay) {
+        currentInput = value;
+        shouldResetDisplay = false;
+      } else {
+        if (currentInput === '0' && value !== '.') {
+          currentInput = value;
+        } else {
+          if (value === '.' && currentInput.includes('.')) return;
+          if (currentInput.replace('-', '').replace('.', '').length >= 14) return;
+          currentInput += value;
+        }
+      }
+      updateDisplay();
+    }
+
+    function handleOperator(op) {
+      const current = parseFloat(currentInput);
+      if (operator && !shouldResetDisplay) {
+        const prev = parseFloat(previousInput);
+        let result;
+        switch (operator) {
+          case '+': result = prev + current; break;
+          case '−': result = prev - current; break;
+          case '×': result = prev * current; break;
+          case '÷': result = prev / current; break;
+          default: return;
+        }
+        if (!isFinite(result)) {
+          resetCalculator();
+          currentInput = 'Error';
+          updateDisplay();
+          operator = null;
+          previousInput = '';
+          expressionText = '';
+          return;
+        }
+        const formatted = Number.isInteger(result) ? result.toString() : parseFloat(result.toPrecision(12)).toString();
+        currentInput = formatted;
+        previousInput = formatted;
+        expressionText = `${formatted} ${op} `;
+        operator = op;
+        shouldResetDisplay = true;
+        updateDisplay();
+        return;
+      }
+
+      previousInput = currentInput;
+      operator = op;
+      expressionText = `${currentInput} ${op} `;
+      shouldResetDisplay = true;
+      updateDisplay();
+    }
+
+    function handleEquals() {
+      if (!operator) {
+        expressionText = `${currentInput} =`;
+        updateDisplay();
+        return;
+      }
+
+      const current = parseFloat(currentInput);
+      const prev = parseFloat(previousInput);
+      if (isNaN(prev) || isNaN(current)) {
+        resetCalculator();
+        return;
+      }
+
+      let result;
+      switch (operator) {
+        case '+': result = prev + current; break;
+        case '−': result = prev - current; break;
+        case '×': result = prev * current; break;
+        case '÷': result = prev / current; break;
+        default: return;
+      }
+
+      if (!isFinite(result)) {
+        resetCalculator();
+        currentInput = 'Error';
+        updateDisplay();
+        operator = null;
+        previousInput = '';
+        expressionText = '';
+        return;
+      }
+
+      const formatted = Number.isInteger(result) ? result.toString() : parseFloat(result.toPrecision(12)).toString();
+      expressionText = `${previousInput} ${operator} ${currentInput} =`;
+      currentInput = formatted;
+      previousInput = '';
+      operator = null;
+      shouldResetDisplay = true;
+      updateDisplay();
+    }
+
+    function handlePercentage() {
+      const num = parseFloat(currentInput);
+      if (isNaN(num)) return;
+      const result = num / 100;
+      const formatted = Number.isInteger(result) ? result.toString() : parseFloat(result.toPrecision(12)).toString();
+      currentInput = formatted;
+      updateDisplay();
+    }
+
+    function handleBackspace() {
+      if (shouldResetDisplay) return;
+      if (currentInput.length > 1) {
+        currentInput = currentInput.slice(0, -1);
+      } else {
+        currentInput = '0';
+      }
+      updateDisplay();
+    }
+
+    // ---------- button handler ----------
+    function handleButtonClick(value) {
+      if (value === 'clear') {
+        resetCalculator();
+        return;
+      }
+      if (value === '⌫') {
+        handleBackspace();
+        return;
+      }
+      if (value === '%') {
+        handlePercentage();
+        return;
+      }
+      if (value === '=') {
+        handleEquals();
+        return;
+      }
+      if (['+', '−', '×', '÷'].includes(value)) {
+        handleOperator(value);
+        return;
+      }
+      handleNumber(value);
+    }
+
+    // ---------- attach events ----------
+    buttons.forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        const value = this.dataset.value;
+        if (value !== undefined) {
+          handleButtonClick(value);
+        }
+      });
+
+      btn.addEventListener('touchstart', function() {
+        // passive
+      }, { passive: true });
+    });
+
+    // ---------- KEYBOARD INPUT ----------
+    document.addEventListener('keydown', function(e) {
+      const key = e.key;
+
+      if (/^[0-9.]$/.test(key) || ['+', '-', '*', '/', '%', 'Enter', '=', 'Backspace', 'Escape', 'Delete'].includes(key)) {
+        e.preventDefault();
+      }
+
+      if (key === 'Escape') {
+        resetCalculator();
+        return;
+      }
+
+      if (key === 'Backspace' || key === 'Delete') {
+        handleBackspace();
+        return;
+      }
+
+      if (key === 'Enter' || key === '=') {
+        handleEquals();
+        return;
+      }
+
+      if (key === '%') {
+        handlePercentage();
+        return;
+      }
+
+      if (key === '+') { handleOperator('+'); return; }
+      if (key === '-') { handleOperator('−'); return; }
+      if (key === '*') { handleOperator('×'); return; }
+      if (key === '/') { handleOperator('÷'); return; }
+
+      if (/^[0-9.]$/.test(key)) {
+        handleNumber(key);
+        return;
+      }
+
+      if (key === 'c' || key === 'C') {
+        resetCalculator();
+        return;
+      }
+    });
+
+    // ---------- THEME TOGGLE (FIXED) ----------
+    function setTheme(isDark) {
+      if (isDark) {
+        body.classList.add('dark');
+      } else {
+        body.classList.remove('dark');
+      }
+      themeSwitch.checked = isDark;
+      themeSwitch.setAttribute('aria-checked', isDark ? 'true' : 'false');
+      
+      // Update toggle slider background directly via CSS custom properties
+      // The CSS handles this via :checked + .toggle-slider
+      // Force a repaint for the toggle dot
+      const slider = document.querySelector('.toggle-slider');
+      if (slider) {
+        // This triggers the CSS transition
+        slider.style.transition = 'none';
+        requestAnimationFrame(() => {
+          slider.style.transition = '';
+        });
+      }
+    }
+
+    // Load saved theme or system preference
+    function loadTheme() {
+      const stored = localStorage.getItem('calc-theme');
+      if (stored === 'dark') {
+        setTheme(true);
+      } else if (stored === 'light') {
+        setTheme(false);
+      } else {
+        // Check system preference
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        setTheme(prefersDark);
+      }
+    }
+
+    // Initialize theme
+    loadTheme();
+
+    // Theme switch event
+    themeSwitch.addEventListener('change', function() {
+      const isDark = this.checked;
+      setTheme(isDark);
+      localStorage.setItem('calc-theme', isDark ? 'dark' : 'light');
+    });
+
+    // Listen for system theme changes (only if user hasn't set a preference)
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
+      if (!localStorage.getItem('calc-theme')) {
+        setTheme(e.matches);
+      }
+    });
+
+    // Initialize display
+    updateDisplay();
+
+    // Make calculator focusable for keyboard events
+    document.querySelector('.calculator').setAttribute('tabindex', '0');
+    // Focus the calculator on load so keyboard works immediately
+    document.querySelector('.calculator').focus();
+
+    // Debug: log theme state
+    console.log('Theme initialized. Dark mode:', document.body.classList.contains('dark'));
+  })();
+</script>
+</body>
+</html>
